@@ -1,4 +1,4 @@
-import { initializeApp, getApps } from "firebase/app";
+import { initializeApp, getApps, getApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
@@ -11,7 +11,18 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+// 🛡️ Build-Safe Guard: Sirf tabhi initialize karo jab valid API key maujood ho
+// Ye Vercel static build ke dauran "invalid-api-key" crash ko rokta hai
+const isConfigValid = 
+  process.env.NEXT_PUBLIC_FIREBASE_API_KEY && 
+  process.env.NEXT_PUBLIC_FIREBASE_API_KEY.startsWith("AIza");
 
-export const auth = getAuth(app);
-export const db = getFirestore(app);
+const app = isConfigValid
+  ? getApps().length === 0
+    ? initializeApp(firebaseConfig)
+    : getApp()
+  : undefined;
+
+// Agar app undefined hai, to null return karo taaki build crash na ho
+export const auth = app ? getAuth(app) : (null as any);
+export const db = app ? getFirestore(app) : (null as any);
